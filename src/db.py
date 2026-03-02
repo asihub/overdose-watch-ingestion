@@ -1,21 +1,29 @@
 import os
-from sqlalchemy import create_engine, text
+import psycopg2
 from dotenv import load_dotenv
 
 load_dotenv()
 
-def get_engine():
-    db_url = (
-        f"postgresql://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}"
-        f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
+def get_connection():
+    return psycopg2.connect(
+        host=os.getenv('DB_HOST'),
+        port=os.getenv('DB_PORT'),
+        dbname=os.getenv('DB_NAME'),
+        user=os.getenv('DB_USER'),
+        password=os.getenv('DB_PASSWORD')
     )
-    return create_engine(db_url)
 
 def test_connection():
-    engine = get_engine()
-    with engine.connect() as conn:
-        result = conn.execute(text("SELECT version()"))
-        print(f"✅ Connected to: {result.fetchone()[0]}")
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT version()")
+        version = cursor.fetchone()[0]
+        print(f"✅ Connected to: {version}")
+        cursor.close()
+        conn.close()
+    except Exception as e:
+        print(f"❌ Connection failed: {e}")
 
 if __name__ == "__main__":
     test_connection()
